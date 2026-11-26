@@ -65,6 +65,7 @@ androidDependencies {
     implementation(libs.lifecycle.runtime.ktx)
 
     implementation(libs.lifecycle.compose)
+    implementation(libs.compose.activity)
 
     implementation(libs.ble)
     implementation(libs.ble.common)

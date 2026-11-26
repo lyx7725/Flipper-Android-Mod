@@ -57,6 +57,8 @@ class FlipperApplication : Application(), SingletonImageLoader.Factory, LogTagPr
 
     private fun setUp() {
         val component = ComponentHolder.component<MainComponent>()
+        component.permissionRequestHandlerImpl.invoke().register(this)
+        component.fConnectionService.invoke().onApplicationInit()
         val synchronizationApi by component.synchronizationApi
         synchronizationApi.startSynchronization()
         try {
@@ -65,8 +67,6 @@ class FlipperApplication : Application(), SingletonImageLoader.Factory, LogTagPr
         } catch (e: Exception) {
             error(e) { "Failed init notification api" }
         }
-        component.permissionRequestHandlerImpl.invoke().register(this)
-        component.fConnectionService.invoke().onApplicationInit()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
