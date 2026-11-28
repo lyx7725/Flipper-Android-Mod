@@ -13,17 +13,25 @@ import dev.zacsweers.metro.ContributesBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
+
+private data class ConnectionControl(
+    val isForceDisconnected: Boolean = false,
+    val reconnectRequest: Long = 0L
+)
 
 @SingleIn(AppGraph::class)
 @ContributesBinding(AppGraph::class, binding<FConnectionService>())
@@ -35,33 +43,37 @@ class FConnectionServiceImpl @Inject constructor(
 
     private val scope = CoroutineScope(SupervisorJob() + FlipperDispatchers.workStealingDispatcher)
     private val mutex = Mutex()
-    private val isForceDisconnected = MutableStateFlow(false)
+    private val connectionControl = MutableStateFlow(ConnectionControl())
 
     private fun getBrokenConnectionReconnectJob(scope: CoroutineScope): Job {
         return orchestrator.getState()
             .onEach { status ->
                 if (status !is FDeviceConnectStatus.Disconnected) return@onEach
                 when (status.reason) {
-                    DisconnectStatus.NOT_INITIALIZED -> return@onEach
+                    DisconnectStatus.NOT_INITIALIZED,
+                    DisconnectStatus.BLUETOOTH_DISABLED -> return@onEach
+
                     DisconnectStatus.REPORTED_BY_TRANSPORT -> Unit
                     DisconnectStatus.ERROR_UNKNOWN -> Unit
                 }
-                if (isForceDisconnected.first()) return@onEach
+                if (connectionControl.first().isForceDisconnected) return@onEach
                 val currentDevice = status.device ?: return@onEach
-                orchestrator.disconnectCurrent()
+                // Brief settle delay avoids GATT 133 collisions and Android's 5-connects/30s throttle.
+                delay(RECONNECT_SETTLE_DELAY_MS)
+                if (connectionControl.first().isForceDisconnected) return@onEach
+                if (orchestrator.getState().value !is FDeviceConnectStatus.Disconnected) return@onEach
                 orchestrator.connect(currentDevice)
             }.launchIn(scope)
     }
 
     private fun getConnectionJob(scope: CoroutineScope): Job {
         return combine(
-            flow = fDevicePersistedStorage.getCurrentDevice(),
-            flow2 = isForceDisconnected,
-            transform = { currentDevice, isForceDisconnected ->
+            flow = fDevicePersistedStorage.getCurrentDevice().distinctUntilChanged(),
+            flow2 = connectionControl,
+            transform = { currentDevice, control ->
                 when {
-                    isForceDisconnected -> orchestrator.disconnectCurrent()
+                    control.isForceDisconnected -> orchestrator.disconnectCurrent()
                     currentDevice == null -> orchestrator.disconnectCurrent()
-
                     else -> orchestrator.connect(currentDevice)
                 }
             }
@@ -84,12 +96,24 @@ class FConnectionServiceImpl @Inject constructor(
     }
 
     override fun forceReconnect() {
-        scope.launch { isForceDisconnected.emit(false) }
+        scope.launch {
+            connectionControl.update {
+                it.copy(
+                    isForceDisconnected = false,
+                    reconnectRequest = it.reconnectRequest + 1
+                )
+            }
+        }
     }
 
     override fun disconnect(force: Boolean) {
         scope.launch {
-            isForceDisconnected.emit(force)
+            connectionControl.update {
+                it.copy(
+                    isForceDisconnected = force,
+                    reconnectRequest = it.reconnectRequest + 1
+                )
+            }
         }
     }
 
@@ -105,11 +129,21 @@ class FConnectionServiceImpl @Inject constructor(
 
     override fun connectIfNotForceDisconnect() {
         scope.launch {
-            if (isForceDisconnected.first()) return@launch
+            if (connectionControl.first().isForceDisconnected) return@launch
+            val currentStatus = orchestrator.getState().value
+            if (currentStatus is FDeviceConnectStatus.Connected ||
+                currentStatus is FDeviceConnectStatus.Connecting
+            ) {
+                return@launch
+            }
             val currentDevice = fDevicePersistedStorage.getCurrentDevice()
                 .first()
                 ?: return@launch
             orchestrator.connect(currentDevice)
         }
+    }
+
+    private companion object {
+        const val RECONNECT_SETTLE_DELAY_MS = 100L
     }
 }

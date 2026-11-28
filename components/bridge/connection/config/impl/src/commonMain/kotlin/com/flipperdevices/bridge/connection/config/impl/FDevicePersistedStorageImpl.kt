@@ -109,7 +109,8 @@ class FDevicePersistedStorageImpl @Inject constructor(
                 id = device.uniqueId,
                 name = device.name,
                 flipper_zero_ble = FlipperZeroBle(
-                    address = device.address
+                    address = device.address,
+                    hardware_color = device.hardwareColor
                 )
             )
 

@@ -5,8 +5,10 @@ import com.flipperdevices.bridge.connection.orchestrator.api.model.ConnectingSta
 import com.flipperdevices.bridge.connection.orchestrator.api.model.DisconnectStatus
 import com.flipperdevices.bridge.connection.orchestrator.api.model.FDeviceConnectStatus
 import com.flipperdevices.bridge.connection.transport.common.api.FInternalTransportConnectionStatus
+import com.flipperdevices.bridge.connection.transport.common.api.exception.FBluetoothDisabledException
 import com.flipperdevices.core.log.LogTagProvider
 import com.flipperdevices.core.log.error
+import com.flipperdevices.core.log.warn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -24,8 +26,17 @@ class FTransportListenerImpl : LogTagProvider {
     fun getState() = state.asStateFlow()
 
     fun onErrorDuringConnect(device: FDeviceBaseModel, throwable: Throwable) {
-        @Suppress("UNUSED_EXPRESSION")
         when (throwable) {
+            is FBluetoothDisabledException -> {
+                warn { "Bluetooth adapter is disabled for $device" }
+                state.update {
+                    FDeviceConnectStatus.Disconnected(
+                        device = device,
+                        reason = DisconnectStatus.BLUETOOTH_DISABLED
+                    )
+                }
+            }
+
             else -> {
                 error(throwable) { "Unknown error from transport layer" }
                 state.update {

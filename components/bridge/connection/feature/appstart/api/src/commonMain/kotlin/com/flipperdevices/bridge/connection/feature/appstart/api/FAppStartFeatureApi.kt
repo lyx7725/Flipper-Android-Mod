@@ -4,4 +4,6 @@ import com.flipperdevices.bridge.connection.feature.common.api.FDeviceFeatureApi
 
 interface FAppStartFeatureApi : FDeviceFeatureApi {
     suspend fun startApp(path: okio.Path): Result<Unit>
+
+    suspend fun startAppByName(name: String, args: String = ""): Result<Unit>
 }

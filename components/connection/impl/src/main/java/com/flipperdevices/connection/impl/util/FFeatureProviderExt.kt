@@ -19,7 +19,7 @@ internal fun FFeatureProvider.getSupportedState(): Flow<FlipperSupportedState> {
             is FFeatureStatus.Supported -> {
                 status.featureApi
                     .getSupportedStateFlow()
-                    .map { state -> state ?: FlipperSupportedState.DEPRECATED_FLIPPER }
+                    .map { state -> state ?: FlipperSupportedState.READY }
             }
         }
     }

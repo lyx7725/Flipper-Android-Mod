@@ -14,10 +14,10 @@ import com.flipperdevices.core.log.error
 import com.flipperdevices.core.log.info
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import uk.kulikov.metro.assisted.ContributesAssistedFactory
 import java.util.EnumMap
 import kotlin.reflect.KClass
@@ -31,8 +31,10 @@ class FZeroDeviceApiImpl @AssistedInject constructor(
 ) : FZeroDeviceApi, FUnsafeDeviceFeatureApi, LogTagProvider {
     override val TAG = "FZeroDeviceApi"
 
-    private val features = EnumMap<FDeviceFeature, FDeviceFeatureApi>(FDeviceFeature::class.java)
-    private val mutex = Mutex()
+    private val deferredFeatures = EnumMap<FDeviceFeature, CompletableDeferred<FDeviceFeatureApi?>>(
+        FDeviceFeature::class.java
+    )
+    private val mapLock = Any()
 
     init {
         if (BuildKonfig.CRASH_APP_ON_FAILED_CHECKS) {
@@ -46,9 +48,7 @@ class FZeroDeviceApiImpl @AssistedInject constructor(
         }
     }
 
-    override suspend fun <T : FDeviceFeatureApi> get(clazz: KClass<T>): T? = mutex.withLock {
-        return@withLock getUnsafe(clazz)
-    }
+    override suspend fun <T : FDeviceFeatureApi> get(clazz: KClass<T>): T? = getUnsafe(clazz)
 
     override suspend fun <T : FDeviceFeatureApi> getUnsafe(clazz: KClass<T>): T? {
         val deviceFeature = FZeroFeatureClassToEnumMapper.get(clazz) ?: return null
@@ -61,43 +61,66 @@ class FZeroDeviceApiImpl @AssistedInject constructor(
     }
 
     private suspend fun getFeatureApi(feature: FDeviceFeature): FDeviceFeatureApi? {
-        var featureApi = features[feature]
-        if (featureApi != null) {
-            return featureApi
+        val existing: CompletableDeferred<FDeviceFeatureApi?>?
+        val created: CompletableDeferred<FDeviceFeatureApi?>?
+        synchronized(mapLock) {
+            val cached = deferredFeatures[feature]
+            if (cached != null) {
+                existing = cached
+                created = null
+            } else {
+                existing = null
+                created = CompletableDeferred<FDeviceFeatureApi?>().also {
+                    deferredFeatures[feature] = it
+                }
+            }
         }
-        val factory = factories[feature]
-        if (factory == null) {
-            error { "Fail to find factory for feature $feature" }
-            return null
+        if (existing != null) {
+            return existing.await()
         }
-        info { "$feature feature start creation..." }
-        featureApi = factory(
-            unsafeFeatureDeviceApi = this,
-            scope = scope,
-            connectedDevice = connectedDevice
-        )
-        if (featureApi == null) {
-            error { "Fail to create $feature!" }
-        } else {
-            info { "$feature feature creation successful!" }
+        val newDeferred = requireNotNull(created)
+        val featureApi = try {
+            val factory = factories[feature]
+            if (factory == null) {
+                error { "Fail to find factory for feature $feature" }
+                null
+            } else {
+                info { "$feature feature start creation..." }
+                factory(
+                    unsafeFeatureDeviceApi = this,
+                    scope = scope,
+                    connectedDevice = connectedDevice
+                ).also {
+                    if (it == null) {
+                        error { "Fail to create $feature!" }
+                    } else {
+                        info { "$feature feature creation successful!" }
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            newDeferred.completeExceptionally(t)
+            throw t
         }
-        features[feature] = featureApi
+        newDeferred.complete(featureApi)
         return featureApi
     }
 
     private suspend fun callAllOnReadyDeviceFeatures(
         factories: Set<FOnDeviceReadyFeatureApi.Factory>
-    ) = mutex.withLock {
-        for (factory in factories) {
-            try {
-                val featureApi = factory(
-                    unsafeFeatureDeviceApi = this,
-                    scope = scope,
-                    connectedDevice = connectedDevice
-                )
-                featureApi?.onReady()
-            } catch (e: Throwable) {
-                error(e) { "Failed init on ready device factory $factory" }
+    ) = coroutineScope {
+        factories.forEach { factory ->
+            launch {
+                try {
+                    val featureApi = factory(
+                        unsafeFeatureDeviceApi = this@FZeroDeviceApiImpl,
+                        scope = scope,
+                        connectedDevice = connectedDevice
+                    )
+                    featureApi?.onReady()
+                } catch (e: Throwable) {
+                    error(e) { "Failed init on ready device factory $factory" }
+                }
             }
         }
     }

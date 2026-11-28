@@ -3,6 +3,7 @@ package com.flipperdevices.bridge.connection.transport.ble.impl.serial
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import com.flipperdevices.bridge.connection.feature.actionnotifier.api.FlipperActionNotifier
 import com.flipperdevices.bridge.connection.transport.ble.impl.model.BLEConnectionPermissionException
 import com.flipperdevices.bridge.connection.transport.common.api.serial.FSerialDeviceApi
@@ -22,6 +23,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.launch
 import no.nordicsemi.android.kotlin.ble.client.main.service.ClientBleGattCharacteristic
+import no.nordicsemi.android.kotlin.ble.core.data.BleGattProperty
+import no.nordicsemi.android.kotlin.ble.core.data.BleWriteType
 import no.nordicsemi.android.kotlin.ble.core.data.util.DataByteArray
 
 private const val DAGGER_ID_CHARACTERISTIC_RX = "rx_service"
@@ -37,7 +40,14 @@ class FSerialUnsafeApiImpl @AssistedInject constructor(
 ) : FSerialDeviceApi, LogTagProvider {
     override val TAG = "FSerialUnsafeApiImpl"
 
-    private val receiverByteFlow = MutableSharedFlow<ByteArray>()
+    private val receiverByteFlow = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
+    private val preferredWriteType = if (
+        BleGattProperty.PROPERTY_WRITE_NO_RESPONSE in txCharacteristic.properties
+    ) {
+        BleWriteType.NO_RESPONSE
+    } else {
+        BleWriteType.DEFAULT
+    }
 
     private val txSpeed = SpeedMeter(scope)
     private val rxSpeed = SpeedMeter(scope)
@@ -73,10 +83,11 @@ class FSerialUnsafeApiImpl @AssistedInject constructor(
 
     @OptIn(ExperimentalStdlibApi::class)
     override suspend fun sendBytes(data: ByteArray) {
-        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
             throw BLEConnectionPermissionException()
         }
-        txCharacteristic.splitWrite(DataByteArray(data))
+        txCharacteristic.splitWrite(DataByteArray(data), writeType = preferredWriteType)
         txSpeed.onReceiveBytes(data.size)
     }
 

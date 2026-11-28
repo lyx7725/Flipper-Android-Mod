@@ -31,13 +31,14 @@ class FGattInfoFeatureApiImpl @AssistedInject constructor(
     override fun getGattInfoFlow() = gattInfo.asStateFlow()
 
     private fun collectGattInfo() {
+        // Read battery first so DeviceStatus transitions to Connected as early as possible.
         listOf(
-            TransportMetaInfoKey.DEVICE_NAME,
-            TransportMetaInfoKey.MANUFACTURER,
             TransportMetaInfoKey.BATTERY_LEVEL,
             TransportMetaInfoKey.BATTERY_POWER_STATE,
             TransportMetaInfoKey.SOFTWARE_VERSION,
-            TransportMetaInfoKey.HARDWARE_VERSION
+            TransportMetaInfoKey.HARDWARE_VERSION,
+            TransportMetaInfoKey.DEVICE_NAME,
+            TransportMetaInfoKey.MANUFACTURER
         ).forEach { key ->
             val flow = metaInfoApi.get(key)
                 .onFailure { error(it) { "#collectGattInfo could not find flow for key $key" } }

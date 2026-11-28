@@ -4,7 +4,10 @@ import com.flipperdevices.bridge.connection.feature.rpc.model.FlipperRequest
 import com.flipperdevices.bridge.connection.feature.rpc.model.FlipperRequestPriority
 import com.flipperdevices.bridge.connection.feature.rpc.model.wrapToRequest
 import com.flipperdevices.protobuf.Main
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -52,5 +55,16 @@ class FRequestStorageTest {
 
         assertEquals(request, subject.getNextRequest(timeout = 100))
         assertNull(subject.getNextRequest(timeout = 100))
+    }
+
+    @Test
+    fun `awaitNextRequest suspends when empty and wakes immediately on sendRequest`() = runBlocking {
+        val next = async {
+            withTimeout(1_000L) { subject.awaitNextRequest() }
+        }
+        delay(20L)
+        val request = Main().wrapToRequest(FlipperRequestPriority.FOREGROUND)
+        subject.sendRequest(request)
+        assertEquals(request, next.await())
     }
 }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import no.nordicsemi.android.ble.BleManager
 import no.nordicsemi.android.ble.ConnectRequest
+import no.nordicsemi.android.ble.ConnectionPriorityRequest
 
 /**
  * Class for initial connection to device. Set up connection and set up pairing
@@ -57,6 +58,8 @@ class FirstPairBleManager @AssistedInject constructor(
     @SuppressLint("MissingPermission")
     override fun initialize() {
         info { "Initialize device" }
+
+        requestConnectionPriority(ConnectionPriorityRequest.CONNECTION_PRIORITY_HIGH).enqueue()
 
         if (!isBonded) {
             info { "Start bond secure" }

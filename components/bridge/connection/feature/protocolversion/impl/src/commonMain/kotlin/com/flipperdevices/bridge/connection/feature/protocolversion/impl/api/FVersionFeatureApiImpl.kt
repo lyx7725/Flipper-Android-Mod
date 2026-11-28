@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import dev.zacsweers.metro.Provider
 import kotlin.time.Duration
@@ -45,6 +46,12 @@ class FVersionFeatureApiImpl @AssistedInject constructor(
     init {
         metaInfoApi.get(TransportMetaInfoKey.API_VERSION).onFailure {
             semVerStateFlow.value = SemVer(0, 0)
+            scope.launch {
+                setDeviceSupportedStatus(
+                    settingsStore.data.first().ignore_unsupported_version,
+                    FlipperSupportedState.DEPRECATED_FLIPPER
+                )
+            }
         }.onSuccess { flow ->
             combine(settingsStore.data, flow) { settings, data ->
                 onReceiveVersionRawData(settings.ignore_unsupported_version, data)

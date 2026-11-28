@@ -34,7 +34,7 @@ class FFileDownloadApiImpl(
         info { "Start download file $pathOnFlipper to $fileOnAndroid" }
 
         runCatching {
-            val sourceLength = getTotalSize(pathOnFlipper)
+            val sourceLength = if (progressListener != null) getTotalSize(pathOnFlipper) else 0L
             fileSystem.sink(fileOnAndroid).buffer().use { sink ->
                 source(pathOnFlipper, this, priority).use { source ->
                     source.copyWithProgress(

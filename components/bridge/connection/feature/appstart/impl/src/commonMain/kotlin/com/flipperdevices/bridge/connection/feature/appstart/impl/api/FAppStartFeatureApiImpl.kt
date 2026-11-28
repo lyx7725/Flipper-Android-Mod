@@ -27,6 +27,18 @@ class FAppStartFeatureApiImpl @AssistedInject constructor(
         ).map { }
     }
 
+    override suspend fun startAppByName(name: String, args: String): Result<Unit> {
+        info { "#startAppByName name: $name" }
+        return rpcFeatureApi.requestOnce(
+            Main(
+                app_start_request = StartRequest(
+                    name = name,
+                    args = args
+                )
+            ).wrapToRequest()
+        ).map { }
+    }
+
     @AssistedFactory
     fun interface InternalFactory {
         operator fun invoke(
