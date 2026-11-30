@@ -6,4 +6,6 @@
     <string name="fm_uploading">Uploading...</string>
     <string name="fm_uploading_file">Uploading: %1$s [%2$s/%3$s]</string>
     <string name="fm_cancel">Cancel Upload</string>
+    <string name="fm_upload_failed">Upload failed</string>
+    <string name="fm_uploaded">Files uploaded</string>
 </resources>

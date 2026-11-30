@@ -5,6 +5,7 @@ import com.flipperdevices.core.ui.ktx.OrangeAppBar
 import com.flipperdevices.filemanager.transfer.api.model.TransferType
 import com.flipperdevices.filemanager.transfer.impl.viewmodel.OptionsViewModel
 import flipperapp.components.filemngr.transfer.impl.generated.resources.fmt_appbar_title_moving
+import flipperapp.components.filemngr.transfer.impl.generated.resources.fmt_appbar_title_copying
 import org.jetbrains.compose.resources.stringResource
 import flipperapp.components.filemngr.transfer.impl.generated.resources.Res as FMT
 
@@ -19,6 +20,7 @@ fun TransferAppBar(
     OrangeAppBar(
         title = when (transferType) {
             TransferType.MOVE -> stringResource(FMT.string.fmt_appbar_title_moving)
+            TransferType.COPY -> stringResource(FMT.string.fmt_appbar_title_copying)
         },
         onBack = onBack::invoke,
         endBlock = {

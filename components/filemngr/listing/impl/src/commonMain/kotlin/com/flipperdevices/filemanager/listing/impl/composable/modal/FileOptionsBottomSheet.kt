@@ -20,6 +20,7 @@ fun FileOptionsBottomSheet(
     onDownloadFile: (PathWithType) -> Unit,
     onRename: (PathWithType) -> Unit,
     onMoveTo: (PathWithType) -> Unit,
+    onCopyTo: (PathWithType) -> Unit,
     modifier: Modifier = Modifier
 ) {
     SlotModalBottomSheet(
@@ -30,7 +31,10 @@ fun FileOptionsBottomSheet(
                 modifier = modifier.navigationBarsPadding(),
                 fileType = pathWithType.fileType,
                 path = pathWithType.fullPath,
-                onCopyTo = {}, // todo
+                onCopyTo = {
+                    onCopyTo.invoke(pathWithType)
+                    slotNavigation.dismiss()
+                },
                 onSelect = {
                     selectionViewModel.select(pathWithType)
                     slotNavigation.dismiss()

@@ -13,9 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.plus
 import dev.zacsweers.metro.Inject
 
 class GeneralTabViewModel @Inject constructor(
@@ -25,8 +23,6 @@ class GeneralTabViewModel @Inject constructor(
 ) : DecomposeViewModel() {
     private val keys = MutableStateFlow<ImmutableList<FlipperKey>>(persistentListOf())
     private val favoriteKeys = MutableStateFlow<ImmutableList<FlipperKey>>(persistentListOf())
-    private val synchronizationState =
-        MutableStateFlow<SynchronizationState>(SynchronizationState.NotStarted)
 
     init {
         viewModelScope.launch {
@@ -38,15 +34,13 @@ class GeneralTabViewModel @Inject constructor(
                     keys.emit(keysExceptFavorite.toImmutableList())
                     favoriteKeys.emit(favoriteKeysList.toImmutableList())
                 }.launchIn(viewModelScope)
-            synchronizationApi.getSynchronizationState().onEach {
-                synchronizationState.emit(it)
-            }.launchIn(viewModelScope)
         }
     }
 
     fun getKeys(): StateFlow<ImmutableList<FlipperKey>?> = keys
     fun getFavoriteKeys(): StateFlow<ImmutableList<FlipperKey>> = favoriteKeys
-    fun getSynchronizationState(): StateFlow<SynchronizationState> = synchronizationState
+    fun getSynchronizationState(): StateFlow<SynchronizationState> =
+        synchronizationApi.getSynchronizationState()
 
     fun refresh() {
         synchronizationApi.startSynchronization(force = true)

@@ -86,7 +86,7 @@ class CreateFileViewModel @Inject constructor(
     fun onNameChange(name: String) {
         _state.update { state ->
             (state as? State.Creating)
-                ?.copy(name = name)
+                ?.copy(name = name, hasError = false)
                 ?: state
         }
     }
@@ -133,14 +133,17 @@ class CreateFileViewModel @Inject constructor(
             )
             val event = Event.Created(item)
             eventChannel.send(event)
+            _state.emit(State.Pending)
         }.onFailure {
             error(it) { "Could not create file $fullPath" }
+            _state.emit(state.copy(isCreating = false, hasError = true))
         }
-        _state.emit(State.Pending)
         featureJob?.cancelAndJoin()
     }
 
     fun onConfirm() {
+        val current = state.value as? State.Creating ?: return
+        if (!current.isValid || current.name.isBlank() || current.isCreating) return
         viewModelScope.launch {
             featureJob?.cancelAndJoin()
             featureMutex.withLock {
@@ -180,7 +183,8 @@ class CreateFileViewModel @Inject constructor(
             val name: String,
             val isValid: Boolean,
             val type: FileType,
-            val isCreating: Boolean
+            val isCreating: Boolean,
+            val hasError: Boolean = false
         ) : State {
             val options: ImmutableList<String>
                 get() = when (type) {

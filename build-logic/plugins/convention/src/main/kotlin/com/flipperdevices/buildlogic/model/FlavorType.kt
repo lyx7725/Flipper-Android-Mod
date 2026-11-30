@@ -27,5 +27,11 @@ enum class FlavorType(
         crashAppOnFailedChecks = false,
         loggingPendingCommands = true,
         buildTypeName = "release"
+    ),
+    PERF(
+        isLogEnabled = false,
+        crashAppOnFailedChecks = false,
+        loggingPendingCommands = false,
+        buildTypeName = "release"
     )
 }

@@ -18,6 +18,7 @@ import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -79,53 +80,59 @@ class FStorageInfoFeatureApiImpl @AssistedInject constructor(
             )
         )
 
-        receiveStorageInfo(
-            FLIPPER_PATH_EXTERNAL_STORAGE
-        ) { storageStats ->
-            info { "Received external storage info: $storageStats" }
-            storageInformationFlow.update {
-                it.copy(
-                    externalStorageStatus = FlipperInformationStatus.Ready(
-                        storageStats
-                    )
-                )
-            }
-        }
+        coroutineScope {
+            launch {
+                receiveStorageInfo(
+                    FLIPPER_PATH_EXTERNAL_STORAGE
+                ) { storageStats ->
+                    info { "Received external storage info: $storageStats" }
+                    storageInformationFlow.update {
+                        it.copy(
+                            externalStorageStatus = FlipperInformationStatus.Ready(
+                                storageStats
+                            )
+                        )
+                    }
+                }
 
-        storageInformationFlow.update {
-            if (it.externalStorageStatus !is FlipperInformationStatus.Ready) {
-                it.copy(
-                    externalStorageStatus = FlipperInformationStatus.Ready(
-                        null
-                    )
-                )
-            } else {
-                it
+                storageInformationFlow.update {
+                    if (it.externalStorageStatus !is FlipperInformationStatus.Ready) {
+                        it.copy(
+                            externalStorageStatus = FlipperInformationStatus.Ready(
+                                null
+                            )
+                        )
+                    } else {
+                        it
+                    }
+                }
             }
-        }
 
-        receiveStorageInfo(
-            FLIPPER_PATH_INTERNAL_STORAGE
-        ) { storageStats ->
-            info { "Received internal storage info: $storageStats" }
-            storageInformationFlow.update {
-                it.copy(
-                    internalStorageStatus = FlipperInformationStatus.Ready(
-                        storageStats
-                    )
-                )
-            }
-        }
+            launch {
+                receiveStorageInfo(
+                    FLIPPER_PATH_INTERNAL_STORAGE
+                ) { storageStats ->
+                    info { "Received internal storage info: $storageStats" }
+                    storageInformationFlow.update {
+                        it.copy(
+                            internalStorageStatus = FlipperInformationStatus.Ready(
+                                storageStats
+                            )
+                        )
+                    }
+                }
 
-        storageInformationFlow.update {
-            if (it.internalStorageStatus !is FlipperInformationStatus.Ready) {
-                it.copy(
-                    internalStorageStatus = FlipperInformationStatus.Ready(
-                        null
-                    )
-                )
-            } else {
-                it
+                storageInformationFlow.update {
+                    if (it.internalStorageStatus !is FlipperInformationStatus.Ready) {
+                        it.copy(
+                            internalStorageStatus = FlipperInformationStatus.Ready(
+                                null
+                            )
+                        )
+                    } else {
+                        it
+                    }
+                }
             }
         }
     }

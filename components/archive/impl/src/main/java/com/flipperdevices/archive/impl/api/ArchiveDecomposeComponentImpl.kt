@@ -13,6 +13,7 @@ import com.flipperdevices.archive.impl.model.toArchiveNavigationStack
 import com.flipperdevices.bottombar.handlers.ResetTabDecomposeHandler
 import com.flipperdevices.core.di.AppGraph
 import com.flipperdevices.deeplink.model.Deeplink
+import com.flipperdevices.filemanager.main.api.FileManagerDecomposeComponent
 import com.flipperdevices.remotecontrols.impl.grid.local.api.LocalGridScreenDecomposeComponent
 import com.flipperdevices.ui.decompose.DecomposeComponent
 import com.flipperdevices.ui.decompose.DecomposeOnBackParameter
@@ -33,6 +34,7 @@ class ArchiveDecomposeComponentImpl @AssistedInject constructor(
     private val searchFactory: SearchDecomposeComponent.Factory,
     private val archiveScreenFactory: ArchiveScreenDecomposeComponentImpl.Factory,
     private val localGridScreenDecomposeComponentFactory: LocalGridScreenDecomposeComponent.Factory,
+    private val fileManagerDecomposeComponentFactory: FileManagerDecomposeComponent.Factory,
 ) : ArchiveDecomposeComponent<ArchiveNavigationConfig>(),
     ComponentContext by componentContext,
     ResetTabDecomposeHandler {
@@ -65,6 +67,11 @@ class ArchiveDecomposeComponentImpl @AssistedInject constructor(
         ArchiveNavigationConfig.OpenSearch -> searchFactory(
             componentContext = componentContext,
             onItemSelected = null,
+            onBack = { navigation.popOr(onBack::invoke) }
+        )
+
+        ArchiveNavigationConfig.FileManager -> fileManagerDecomposeComponentFactory(
+            componentContext = componentContext,
             onBack = { navigation.popOr(onBack::invoke) }
         )
 

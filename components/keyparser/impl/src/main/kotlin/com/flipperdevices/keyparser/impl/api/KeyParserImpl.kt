@@ -14,7 +14,6 @@ import com.flipperdevices.core.log.info
 import com.flipperdevices.core.log.warn
 import com.flipperdevices.keyparser.api.KeyParser
 import com.flipperdevices.keyparser.api.model.FlipperKeyParsed
-import com.flipperdevices.keyparser.impl.parsers.impl.IButtonParser
 import com.flipperdevices.keyparser.impl.parsers.impl.InfraredParser
 import com.flipperdevices.keyparser.impl.parsers.impl.NFCParser
 import com.flipperdevices.keyparser.impl.parsers.impl.RFIDParser
@@ -49,7 +48,6 @@ class KeyParserImpl @Inject constructor() : KeyParser, LogTagProvider {
             FlipperKeyType.INFRARED -> InfraredParser()
             FlipperKeyType.RFID -> RFIDParser()
             FlipperKeyType.SUB_GHZ -> SubGhzParser()
-            FlipperKeyType.I_BUTTON -> IButtonParser()
         }
     }
     private val unrecognizedParser = UnrecognizedParser()

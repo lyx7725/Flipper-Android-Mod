@@ -46,6 +46,7 @@ class FilesDecomposeComponentImpl @AssistedInject constructor(
     @Assisted private val fileSelectedCallback: FileSelectedCallback,
     @Assisted private val searchCallback: SearchCallback,
     @Assisted private val moveToCallback: MoveToCallback,
+    @Assisted private val copyToCallback: MoveToCallback,
     private val storageInfoViewModelFactory: Provider<StorageInfoViewModel>,
     private val optionsInfoViewModelFactory: Provider<OptionsViewModel>,
     private val deleteFilesViewModelFactory: Provider<DeleteFilesViewModel>,
@@ -178,6 +179,9 @@ class FilesDecomposeComponentImpl @AssistedInject constructor(
             onMove = { pathsWithType ->
                 moveToCallback.invoke(pathsWithType.map(PathWithType::fullPath))
             },
+            onCopy = { pathsWithType ->
+                copyToCallback.invoke(pathsWithType.map(PathWithType::fullPath))
+            },
             onExport = { pathsWithTypes ->
                 pathsWithTypes.firstOrNull()?.let { pathWithType ->
                     DownloadableFile(
@@ -205,6 +209,9 @@ class FilesDecomposeComponentImpl @AssistedInject constructor(
             },
             onMoveTo = { pathWithType ->
                 moveToCallback.invoke(listOf(pathWithType.fullPath))
+            },
+            onCopyTo = { pathWithType ->
+                copyToCallback.invoke(listOf(pathWithType.fullPath))
             }
         )
         uploadDecomposeComponent.Render()

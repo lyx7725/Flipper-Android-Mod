@@ -43,7 +43,9 @@ fun FileTransferFullScreenComposable(
                 text = title,
                 style = LocalTypography.current.titleB18,
                 color = LocalPalletV2.current.text.title.primary,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp),
                 textAlign = TextAlign.Center
             )
 

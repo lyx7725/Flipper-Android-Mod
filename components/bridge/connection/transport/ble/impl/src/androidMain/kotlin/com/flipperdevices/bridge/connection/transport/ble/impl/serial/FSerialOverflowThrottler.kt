@@ -3,6 +3,7 @@ package com.flipperdevices.bridge.connection.transport.ble.impl.serial
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import com.flipperdevices.bridge.connection.feature.actionnotifier.api.FlipperActionNotifier
 import com.flipperdevices.bridge.connection.transport.ble.impl.model.BLEConnectionPermissionException
 import com.flipperdevices.bridge.connection.transport.common.api.serial.FSerialDeviceApi
@@ -24,10 +25,8 @@ import no.nordicsemi.android.kotlin.ble.core.data.util.DataByteArray
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
-// How much time we next command
-// Small size increase count of ble packet
-// Large size increase waiting time for each command
-private const val SERIAL_SEND_WAIT_TIMEOUT_MS = 100L
+// Coalesce window for already-queued consecutive RPC writes; keep tiny so single commands dispatch immediately.
+private const val SERIAL_SEND_WAIT_TIMEOUT_MS = 2L
 
 class FSerialOverflowThrottler @AssistedInject constructor(
     @Assisted private val serialApi: FSerialDeviceApi,
@@ -53,6 +52,7 @@ class FSerialOverflowThrottler @AssistedInject constructor(
     init {
         scope.launch {
             if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
                 != PackageManager.PERMISSION_GRANTED
             ) {

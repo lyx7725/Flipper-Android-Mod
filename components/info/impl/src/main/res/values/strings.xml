@@ -22,6 +22,10 @@
     <string name="info_device_options">Options</string>
 
     <string name="info_device_connect">Connect</string>
+    <string name="info_device_connecting">Connecting…</string>
+    <string name="info_device_turn_on_bluetooth">Turn On Bluetooth</string>
+    <string name="info_device_bluetooth_disabled_title">Turn On Bluetooth</string>
+    <string name="info_device_bluetooth_disabled_desc">Bluetooth on your phone is turned off</string>
     <string name="info_device_disconnect">Disconnect</string>
     <string name="info_device_synchronize">Synchronize</string>
     <string name="info_device_play_alert">Play Alert on Flipper</string>

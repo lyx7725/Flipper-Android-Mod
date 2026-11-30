@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material.Icon
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,7 @@ import androidx.compose.ui.window.Dialog
 import com.flipperdevices.core.ui.ktx.elements.ComposableFlipperButton
 import com.flipperdevices.core.ui.theme.LocalPallet
 import com.flipperdevices.core.ui.theme.LocalPalletV2
+import com.flipperdevices.core.ui.theme.LocalTypography
 import flipperapp.components.core.ui.res.generated.resources.Res
 import flipperapp.components.core.ui.res.generated.resources.material_ic_close
 import kotlinx.collections.immutable.ImmutableList
@@ -42,7 +44,8 @@ fun NameDialog(
     options: ImmutableList<String>,
     onOptionSelect: (index: Int) -> Unit,
     onDismissRequest: () -> Unit,
-    onFinish: () -> Unit
+    onFinish: () -> Unit,
+    errorText: String? = null
 ) {
     DisableSelection {
         Dialog(onDismissRequest = onDismissRequest) {
@@ -78,6 +81,14 @@ fun NameDialog(
                     isError = isError,
                     isEnabled = isEnabled
                 )
+                errorText?.let { message ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = message,
+                        color = LocalPalletV2.current.action.danger.text.default,
+                        style = LocalTypography.current.subtitleR12
+                    )
+                }
 
                 Spacer(Modifier.height(24.dp))
                 ComposableFlipperButton(
@@ -85,7 +96,7 @@ fun NameDialog(
                     modifier = Modifier.fillMaxWidth(),
                     textPadding = PaddingValues(vertical = 12.dp),
                     onClick = onFinish,
-                    enabled = isEnabled,
+                    enabled = isEnabled && !isError && value.isNotBlank(),
                     isLoading = isLoading
                 )
             }

@@ -69,14 +69,12 @@ class FProtobufMessageCollector @AssistedInject constructor(
         }
         scope.launch(FlipperDispatchers.workStealingDispatcher) {
             while (isActive) {
-                val request = requestStorage.getNextRequest()
-                if (request != null) {
-                    serialApi.sendBytes(request.data.encodeWithDelimitedSize())
-                    runCatching {
-                        request.onSendCallback?.invoke()
-                    }.onFailure {
-                        error(it) { "Failed execute callback on send for $request" }
-                    }
+                val request = requestStorage.awaitNextRequest()
+                serialApi.sendBytes(request.data.encodeWithDelimitedSize())
+                runCatching {
+                    request.onSendCallback?.invoke()
+                }.onFailure {
+                    error(it) { "Failed execute callback on send for $request" }
                 }
             }
         }

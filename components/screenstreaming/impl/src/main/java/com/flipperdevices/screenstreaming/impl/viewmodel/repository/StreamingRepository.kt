@@ -51,9 +51,7 @@ class StreamingRepository(
             error { "#onStreamFrameReceived could not decode streamFrame" }
             return@withContext
         }
-        scope.launch {
-            flipperScreen.emit(screen)
-        }
+        scope.launch { flipperScreen.emit(screen) }
     }
 
     private fun onStartStreaming(fScreenStreamingFeatureApi: FScreenStreamingFeatureApi) {

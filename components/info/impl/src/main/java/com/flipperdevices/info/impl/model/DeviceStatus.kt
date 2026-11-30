@@ -4,7 +4,8 @@ sealed class DeviceStatus {
     object NoDevice : DeviceStatus()
     data class NoDeviceInformation(
         val deviceName: String,
-        val connectInProgress: Boolean
+        val connectInProgress: Boolean,
+        val bluetoothDisabled: Boolean = false
     ) : DeviceStatus()
 
     data class Connected(

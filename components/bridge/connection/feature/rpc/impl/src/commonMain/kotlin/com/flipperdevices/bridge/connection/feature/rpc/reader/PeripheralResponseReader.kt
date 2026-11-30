@@ -29,7 +29,7 @@ class PeripheralResponseReader @AssistedInject constructor(
     override val TAG = "PeripheralResponseReader"
     private val mutex = Mutex()
     private var byteInputStream: ByteEndlessInputStream? = null
-    private val responses = MutableSharedFlow<Main>()
+    private val responses = MutableSharedFlow<Main>(extraBufferCapacity = 64)
     private var responseReaderJob: Job? = null
 
     init {
@@ -57,9 +57,7 @@ class PeripheralResponseReader @AssistedInject constructor(
         while (this.isActive) {
             try {
                 val main = Main.ADAPTER.decodeDelimitedPackage(byteInputStream)
-                scope.launch(FlipperDispatchers.workStealingDispatcher) {
-                    responses.emit(main)
-                }
+                responses.emit(main)
             } catch (ignored: CancellationException) {
                 // ignore
             } catch (e: Exception) {

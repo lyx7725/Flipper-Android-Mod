@@ -4,4 +4,5 @@
     <string name="fml_create_file_btn">Create File</string>
     <string name="fml_create_folder_btn">Create Folder</string>
     <string name="fmc_create_file_allowed_chars">Allowed characters: %1$s</string>
+    <string name="fmc_create_failed">Could not create %1$s</string>
 </resources>

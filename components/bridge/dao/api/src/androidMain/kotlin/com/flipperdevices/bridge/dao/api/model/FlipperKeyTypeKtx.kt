@@ -10,5 +10,4 @@ val FlipperKeyType.iconId: Int
         FlipperKeyType.RFID -> DesignSystem.drawable.ic_fileformat_rf
         FlipperKeyType.NFC -> DesignSystem.drawable.ic_fileformat_nfc
         FlipperKeyType.INFRARED -> DesignSystem.drawable.ic_fileformat_ir
-        FlipperKeyType.I_BUTTON -> DesignSystem.drawable.ic_fileformat_ibutton
     }

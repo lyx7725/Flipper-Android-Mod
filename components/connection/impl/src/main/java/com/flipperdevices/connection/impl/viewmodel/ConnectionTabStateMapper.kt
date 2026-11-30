@@ -32,6 +32,15 @@ object ConnectionTabStateMapper {
                 unselectedColorIcon = Color.Unspecified,
                 unselectedColor = LocalPallet.current.bottomBarUnselected
             )
+            ConnectionStatusState.BluetoothDisabled -> TabState.Static(
+                selectedIcon = R.drawable.ic_disconnected_filled,
+                notSelectedIcon = R.drawable.ic_disconnected,
+                text = stringResource(id = R.string.connection_status_bluetooth_off),
+                selectedColor = LocalPallet.current.bottomBarSelectedFlipperStatus,
+                selectedColorIcon = Color.Unspecified,
+                unselectedColorIcon = Color.Unspecified,
+                unselectedColor = LocalPallet.current.bottomBarUnselected
+            )
             ConnectionStatusState.Connecting -> TabState.Animated(
                 selectedIcon = R.drawable.ic_connection_selected,
                 selectedBackground = R.drawable.ic_connection_selected_bg,

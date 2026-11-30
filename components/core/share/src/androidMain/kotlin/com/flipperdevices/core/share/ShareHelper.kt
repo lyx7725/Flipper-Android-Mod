@@ -2,8 +2,8 @@ package com.flipperdevices.core.share
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.core.content.FileProvider
-import com.flipperdevices.core.buildkonfig.BuildKonfig
 import com.flipperdevices.core.ktx.jre.createNewFileWithMkDirs
 import okio.Path.Companion.toOkioPath
 
@@ -26,9 +26,10 @@ object ShareHelper {
     }
 
     fun shareFile(context: Context, file: PlatformSharableFile, text: String) {
+        val authority = "${context.packageName}.filemanager.export.provider"
         val uri = FileProvider.getUriForFile(
             context,
-            BuildKonfig.SHARE_FILE_AUTHORITIES,
+            authority,
             file.path.toFile(),
             file.path.name
         )
@@ -42,6 +43,7 @@ object ShareHelper {
         ).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         context.startActivity(activityIntent)
     }
 

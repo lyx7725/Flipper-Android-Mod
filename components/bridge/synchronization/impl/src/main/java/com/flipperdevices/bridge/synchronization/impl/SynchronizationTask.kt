@@ -27,12 +27,21 @@ import com.flipperdevices.metric.api.events.complex.SynchronizationEnd
 import com.flipperdevices.nfc.mfkey32.api.MfKey32Api
 import com.flipperdevices.wearable.sync.handheld.api.SyncWearableApi
 import dev.zacsweers.metro.ContributesBinding
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val MF_KEY32_CHECK_TIMEOUT_MS = 1_500L
+private const val FAVORITES_SYNC_TIMEOUT_MS = 10_000L
+private const val FEATURE_WAIT_TIMEOUT_MS = 15_000L
+private const val METRIC_REPORT_TIMEOUT_MS = 3_000L
+private const val WEARABLE_INDEX_TIMEOUT_MS = 2_000L
 
 interface SynchronizationTask {
 
@@ -83,6 +92,8 @@ class SynchronizationTaskImpl(
     LogTagProvider {
     override val TAG = "SynchronizationTask"
 
+    private val postSyncScope = CoroutineScope(SupervisorJob() + FlipperDispatchers.workStealingDispatcher)
+
     private fun mapState(
         detail: DetailedProgressListener.Detail?,
         progress: Float,
@@ -125,9 +136,17 @@ class SynchronizationTaskImpl(
         input: Unit,
         stateListener: suspend (SynchronizationState) -> Unit
     ) {
-        val storageFeatureApi = featureProvider
-            .getSync<FStorageFeatureApi>()
-            ?: error("Can't find storage feature api")
+        // Wait for Flipper storage feature before entering InProgress so disconnected UI
+        // never gets stuck showing "Syncing 1%".
+        val storageFeatureApi = withTimeoutOrNull(FEATURE_WAIT_TIMEOUT_MS) {
+            featureProvider.getSync<FStorageFeatureApi>()
+        }
+        if (storageFeatureApi == null) {
+            info { "Storage feature was not ready before sync wait timed out" }
+            stateListener(SynchronizationState.Finished)
+            return
+        }
+        stateListener(SynchronizationState.InProgress.Default(START_SYNCHRONIZATION_PERCENT))
         startInternal(
             scope = scope,
             storageFeatureApi = storageFeatureApi,
@@ -171,7 +190,9 @@ class SynchronizationTaskImpl(
                 current = 1.0f,
                 detail = SynchronizationTask.SynchronizationFinishedProgressDetail
             )
-            mfKey32check.await()
+            withTimeoutOrNull(MF_KEY32_CHECK_TIMEOUT_MS) {
+                mfKey32check.await()
+            } ?: info { "mfKey32 check still running, let it finish in background" }
         } catch (
             @Suppress("SwallowedException")
             restartException: RestartSynchronizationException
@@ -205,22 +226,37 @@ class SynchronizationTaskImpl(
                 progressListener = progressTracker
             )
         )
-        taskComponent.favoriteSynchronization.syncFavorites(
-            DetailedProgressWrapperTracker(
-                min = 0.90f,
-                max = 0.95f,
-                progressListener = progressTracker
+        val favoritesSynced = withTimeoutOrNull(FAVORITES_SYNC_TIMEOUT_MS) {
+            taskComponent.favoriteSynchronization.syncFavorites(
+                DetailedProgressWrapperTracker(
+                    min = 0.90f,
+                    max = 0.99f,
+                    progressListener = progressTracker
+                )
             )
-        )
-        val endSynchronizationTime = System.currentTimeMillis() - startSynchronizationTime
-        reportSynchronizationEnd(endSynchronizationTime, keysChanged)
-
-        try {
-            syncWearableApi.updateWearableIndex()
-        } catch (throwable: Exception) {
-            error(throwable) { "Error while try update wearable index" }
+            true
+        } ?: false
+        if (!favoritesSynced) {
+            info { "Favorites synchronization timed out, skip it" }
         }
+        val elapsedMs = System.currentTimeMillis() - startSynchronizationTime
+        info { "Core synchronization completed in ${elapsedMs}ms (changes=$keysChanged)" }
         progressTracker.onProgress(1.0f, SynchronizationTask.SynchronizationFinishedProgressDetail)
+
+        // Run metrics and Wear OS index sync asynchronously after completing UI sync state
+        // so Wear ApiException / DB aggregation never stalls archive unlock.
+        postSyncScope.launch {
+            withTimeoutOrNull(METRIC_REPORT_TIMEOUT_MS) {
+                reportSynchronizationEnd(elapsedMs, keysChanged)
+            }
+            withTimeoutOrNull(WEARABLE_INDEX_TIMEOUT_MS) {
+                try {
+                    syncWearableApi.updateWearableIndex()
+                } catch (throwable: Exception) {
+                    error(throwable) { "Error while try update wearable index" }
+                }
+            }
+        }
     }
 
     private suspend fun reportSynchronizationEnd(totalTime: Long, keysChanged: Int) {
@@ -231,7 +267,7 @@ class SynchronizationTaskImpl(
                 rfidCount = keys[FlipperKeyType.RFID]?.size ?: 0,
                 nfcCount = keys[FlipperKeyType.NFC]?.size ?: 0,
                 infraredCount = keys[FlipperKeyType.INFRARED]?.size ?: 0,
-                iButtonCount = keys[FlipperKeyType.I_BUTTON]?.size ?: 0,
+                iButtonCount = 0,
                 synchronizationTimeMs = totalTime,
                 changesCount = keysChanged
             )

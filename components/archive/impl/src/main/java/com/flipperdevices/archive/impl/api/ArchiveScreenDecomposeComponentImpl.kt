@@ -89,6 +89,9 @@ class ArchiveScreenDecomposeComponentImpl @AssistedInject constructor(
             deletedCategory = deletedCategory,
             lazyListState = lazyListState,
             speed = speed,
+            onOpenFileManager = {
+                navigation.pushToFront(ArchiveNavigationConfig.FileManager)
+            },
         )
     }
 

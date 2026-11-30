@@ -30,8 +30,27 @@ class FolderKeySynchronizationImpl @Inject constructor(
     private val manifestRepository: ManifestRepository,
     private val synchronizationRepository: SynchronizationStateRepository,
     private val simpleKeyApi: SimpleKeyApi,
-    private val keyDiffApplier: KeyDiffApplier
+    private val keyDiffApplier: KeyDiffApplier,
+    private val prefetchCache: SyncPrefetchCache
 ) : FolderKeySynchronization, LogTagProvider {
+
+    constructor(
+        androidHashRepository: AndroidHashRepository,
+        flipperHashRepository: FlipperHashRepository,
+        manifestRepository: ManifestRepository,
+        synchronizationRepository: SynchronizationStateRepository,
+        simpleKeyApi: SimpleKeyApi,
+        keyDiffApplier: KeyDiffApplier
+    ) : this(
+        androidHashRepository = androidHashRepository,
+        flipperHashRepository = flipperHashRepository,
+        manifestRepository = manifestRepository,
+        synchronizationRepository = synchronizationRepository,
+        simpleKeyApi = simpleKeyApi,
+        keyDiffApplier = keyDiffApplier,
+        prefetchCache = SyncPrefetchCache()
+    )
+
     override val TAG = "FolderKeySynchronization"
 
     override suspend fun syncFolder(
@@ -39,10 +58,11 @@ class FolderKeySynchronizationImpl @Inject constructor(
         tracker: DetailedProgressWrapperTracker
     ): Int {
         info { "Start synchronize $flipperKeyType" }
-        val androidKeys = simpleKeyApi.getExistKeys(flipperKeyType)
-        val androidHashes = androidHashRepository.getHashes(androidKeys)
-        info { "Finish receive hashes from Android for $flipperKeyType: $androidHashes" }
-        val flipperHashes = flipperHashRepository.getHashesForType(
+        val cached = prefetchCache.consume(flipperKeyType)
+        val androidKeys = cached?.androidKeys ?: simpleKeyApi.getExistKeys(flipperKeyType)
+        val androidHashes = cached?.androidHashes ?: androidHashRepository.getHashes(androidKeys)
+        info { "Finish receive hashes from Android for $flipperKeyType: ${androidHashes.size} keys" }
+        val flipperHashes = cached?.flipperHashes ?: flipperHashRepository.getHashesForType(
             flipperKeyType,
             DetailedProgressWrapperTracker(
                 min = 0f,
@@ -50,7 +70,7 @@ class FolderKeySynchronizationImpl @Inject constructor(
                 progressListener = tracker
             )
         )
-        info { "Finish receive hashes from Flipper for $flipperKeyType: $flipperHashes" }
+        info { "Finish receive hashes from Flipper for $flipperKeyType: ${flipperHashes.size} keys" }
 
         val diffWithAndroid = manifestRepository.compareFolderKeysWithManifest(
             folder = flipperKeyType.flipperDir,

@@ -3,7 +3,6 @@ package com.flipperdevices.keyscreen.shared
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import com.flipperdevices.keyparser.api.model.FlipperKeyParsed
-import com.flipperdevices.keyscreen.shared.content.ComposableIButtonContent
 import com.flipperdevices.keyscreen.shared.content.ComposableInfraredContent
 import com.flipperdevices.keyscreen.shared.content.ComposableNFCContent
 import com.flipperdevices.keyscreen.shared.content.ComposableRFIDContent
@@ -14,7 +13,6 @@ import com.flipperdevices.keyscreen.shared.content.ComposableUnrecognizedContent
 fun ColumnScope.ComposableKeyContent(keyParsed: FlipperKeyParsed) {
     when (keyParsed) {
         is FlipperKeyParsed.RFID -> ComposableRFIDContent(keyParsed)
-        is FlipperKeyParsed.IButton -> ComposableIButtonContent(keyParsed)
         is FlipperKeyParsed.Infrared -> ComposableInfraredContent()
         is FlipperKeyParsed.NFC -> ComposableNFCContent(keyParsed)
         is FlipperKeyParsed.SubGhz -> ComposableSubGhzContent(keyParsed)

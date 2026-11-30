@@ -6,6 +6,7 @@ import com.flipperdevices.core.log.info
 import java.util.concurrent.PriorityBlockingQueue
 import java.util.concurrent.TimeUnit
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.channels.Channel
 
 private const val QUEUE_INITIAL_CAPACITY = 11
 private const val REQUEST_POOL_TIMEOUT_MS = 100L
@@ -16,9 +17,11 @@ class FRequestStorage @Inject constructor() : LogTagProvider {
         QUEUE_INITIAL_CAPACITY,
         FRequestComparator()
     )
+    private val wakeSignal = Channel<Unit>(Channel.CONFLATED)
 
     fun sendRequest(vararg requests: FlipperRequest) {
         queue.addAll(requests)
+        wakeSignal.trySend(Unit)
         info { "Add new request. New request storage size: ${queue.size}" }
     }
 
@@ -45,6 +48,17 @@ class FRequestStorage @Inject constructor() : LogTagProvider {
         queue.addAll(notDeletedRequests)
         info {
             "Finish remove from storage by filter. Current request storage size is ${queue.size}"
+        }
+    }
+
+    suspend fun awaitNextRequest(): FlipperRequest {
+        while (true) {
+            val request = queue.poll()
+            if (request != null) {
+                info { "Remove request from queue and new queue size is ${queue.size}" }
+                return request
+            }
+            wakeSignal.receive()
         }
     }
 

@@ -14,10 +14,11 @@ import com.arkivanov.decompose.router.stack.bringToFront
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackCallback
-import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.flipperdevices.archive.api.ArchiveDecomposeComponent
 import com.flipperdevices.bottombar.api.BottomBarDecomposeComponent
 import com.flipperdevices.bottombar.handlers.ResetTabDecomposeHandler
+import com.flipperdevices.bottombar.impl.apps.AppsScreenComponent
+import com.flipperdevices.bottombar.impl.apps.FapAppsRepository
 import com.flipperdevices.bottombar.impl.composable.ComposableMainScreen
 import com.flipperdevices.bottombar.impl.model.BottomBarTabConfig
 import com.flipperdevices.bottombar.impl.model.BottomBarTabEnum
@@ -25,14 +26,12 @@ import com.flipperdevices.bottombar.impl.model.toBottomBarTabEnum
 import com.flipperdevices.bottombar.impl.model.toConfig
 import com.flipperdevices.bottombar.impl.viewmodel.BottomBarViewModel
 import com.flipperdevices.bottombar.impl.viewmodel.InAppNotificationViewModel
-import com.flipperdevices.bottombar.impl.viewmodel.SelectedTabViewModel
 import com.flipperdevices.connection.api.ConnectionApi
 import com.flipperdevices.core.di.AppGraph
 import com.flipperdevices.core.preference.pb.Settings
 import com.flipperdevices.core.ui.lifecycle.viewModelWithFactory
 import com.flipperdevices.core.ui.lifecycle.viewModelWithFactoryWithoutRemember
 import com.flipperdevices.deeplink.model.Deeplink
-import com.flipperdevices.faphub.main.api.FapHubDecomposeComponent
 import com.flipperdevices.inappnotification.api.InAppNotificationRenderer
 import com.flipperdevices.info.api.screen.DeviceScreenDecomposeComponent
 import com.flipperdevices.notification.api.FlipperAppNotificationDialogApi
@@ -59,13 +58,13 @@ class BottomBarDecomposeComponentImpl @AssistedInject constructor(
     private val archiveScreenFactory: ArchiveDecomposeComponent.Factory,
     private val deviceScreenFactory: DeviceScreenDecomposeComponent.Factory,
     private val toolsScreenFactory: ToolsDecomposeComponent.Factory,
-    private val fapHubScreenFactory: FapHubDecomposeComponent.Factory,
+    private val appsScreenFactory: AppsScreenComponent.Factory,
+    private val fapAppsRepository: FapAppsRepository,
     private val connectionApi: ConnectionApi,
     private val notificationRenderer: InAppNotificationRenderer,
     private val unhandledExceptionRendererApi: UnhandledExceptionRenderApi,
     private val appNotificationApi: FlipperAppNotificationDialogApi,
     private val bottomBarViewModelProvider: Provider<BottomBarViewModel>,
-    private val selectedTabViewModelProvider: Provider<SelectedTabViewModel>,
     private val inAppNotificationViewModelFactory: InAppNotificationViewModel.Factory
 ) : BottomBarDecomposeComponent<BottomBarTabConfig>(), ComponentContext by componentContext {
 
@@ -74,11 +73,7 @@ class BottomBarDecomposeComponentImpl @AssistedInject constructor(
             source = navigation,
             serializer = BottomBarTabConfig.serializer(),
             initialConfiguration = BottomBarTabConfig.getInitialConfig(
-                getSavedTab = {
-                    instanceKeeper.getOrCreate("bbdc_st_vm") {
-                        selectedTabViewModelProvider.invoke()
-                    }.getSelectedTab()
-                },
+                getSavedTab = { BottomBarTabConfig.Device(null) },
                 deeplink = deeplink
             ),
             childFactory = ::child,
@@ -90,6 +85,7 @@ class BottomBarDecomposeComponentImpl @AssistedInject constructor(
 
     init {
         backHandler.register(backCallback)
+        fapAppsRepository.startObserving()
     }
 
     private val notificationViewModel = viewModelWithFactoryWithoutRemember(key = this) {
@@ -153,10 +149,8 @@ class BottomBarDecomposeComponentImpl @AssistedInject constructor(
             onDeeplink = ::handleDeeplink
         )
 
-        is BottomBarTabConfig.Apps -> fapHubScreenFactory(
-            componentContext = componentContext,
-            deeplink = config.deeplink,
-            onBack = { navigation.popOr(onBack::invoke) }
+        is BottomBarTabConfig.Apps -> appsScreenFactory(
+            componentContext = componentContext
         )
     }
 
@@ -216,12 +210,7 @@ class BottomBarDecomposeComponentImpl @AssistedInject constructor(
             }
 
             is Deeplink.BottomBar.AppsTab -> {
-                val instance = stack.findComponentByConfig(BottomBarTabConfig.Apps::class)
-                if (instance == null || instance !is FapHubDecomposeComponent<*>) {
-                    navigation.bringToFront(BottomBarTabConfig.Apps(deeplink))
-                } else {
-                    instance.handleDeeplink(deeplink)
-                }
+                navigation.bringToFront(BottomBarTabConfig.Apps(deeplink))
             }
 
             is Deeplink.BottomBar.OpenTab -> goToTab(

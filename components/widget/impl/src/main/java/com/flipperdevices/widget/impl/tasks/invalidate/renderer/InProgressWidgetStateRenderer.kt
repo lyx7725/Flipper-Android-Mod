@@ -31,8 +31,7 @@ class InProgressWidgetStateRenderer @Inject constructor(
         val layoutId = when (flipperKeyPath.path.keyType) {
             FlipperKeyType.SUB_GHZ -> R.layout.widget_layout_sending
             FlipperKeyType.RFID,
-            FlipperKeyType.NFC,
-            FlipperKeyType.I_BUTTON -> R.layout.widget_layout_emulating
+            FlipperKeyType.NFC -> R.layout.widget_layout_emulating
             null,
             FlipperKeyType.INFRARED -> return null
         }

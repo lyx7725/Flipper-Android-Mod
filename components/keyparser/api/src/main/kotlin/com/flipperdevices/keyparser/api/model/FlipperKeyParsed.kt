@@ -45,15 +45,6 @@ sealed interface FlipperKeyParsed {
         override val fileType: FlipperKeyType = FlipperKeyType.SUB_GHZ
     }
 
-    data class IButton(
-        override val keyName: String,
-        override val notes: String?,
-        val keyType: String?,
-        val data: String?
-    ) : FlipperKeyParsed {
-        override val fileType: FlipperKeyType = FlipperKeyType.I_BUTTON
-    }
-
     data class RFID(
         override val keyName: String,
         override val notes: String?,

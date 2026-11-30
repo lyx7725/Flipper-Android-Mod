@@ -74,7 +74,7 @@ private fun FlipperImage(
     val isActive = when (deviceStatus) {
         DeviceStatus.NoDevice -> false
         is DeviceStatus.Connected -> true
-        is DeviceStatus.NoDeviceInformation -> !deviceStatus.connectInProgress
+        is DeviceStatus.NoDeviceInformation -> !deviceStatus.connectInProgress && !deviceStatus.bluetoothDisabled
     }
     ComposableFlipperMockup(
         flipperColor = flipperColor,

@@ -4,13 +4,15 @@ import android.content.Context
 import android.util.AtomicFile
 import com.flipperdevices.bridge.synchronization.impl.di.TaskGraph
 import com.flipperdevices.bridge.synchronization.impl.model.ManifestFile
-import dev.zacsweers.metro.SingleIn
 import com.flipperdevices.core.ktx.jre.FlipperDispatchers
 import com.flipperdevices.core.ktx.jre.withLock
 import com.flipperdevices.core.ktx.jre.withLockResult
 import com.flipperdevices.core.log.LogTagProvider
 import com.flipperdevices.core.log.error
 import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -19,8 +21,6 @@ import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 import java.io.File
 import java.io.FileOutputStream
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
 
 interface ManifestStorage {
     suspend fun update(block: (ManifestFile) -> ManifestFile)
@@ -36,13 +36,20 @@ class ManifestStorageImpl @Inject constructor(
     override val TAG = "ManifestStorage"
 
     private val mutex = Mutex()
-
     private val file = AtomicFile(File(context.filesDir, "LastSyncManifest_v4.json"))
+    private var cacheLoaded = false
+    private var cachedManifest: ManifestFile? = null
 
     override suspend fun update(block: (ManifestFile) -> ManifestFile) = withLock(mutex, "update") {
-        val manifest = loadInternal() ?: ManifestFile(keys = emptyList())
-
-        saveInternal(block(manifest))
+        val current = loadInternal()
+        val base = current ?: ManifestFile(keys = emptyList())
+        val updated = block(base)
+        if (current != null && updated == current) {
+            return@withLock
+        }
+        saveInternal(updated)
+        cachedManifest = updated
+        cacheLoaded = true
     }
 
     override suspend fun load(): ManifestFile? = withLockResult(mutex, "load") {
@@ -53,7 +60,6 @@ class ManifestStorageImpl @Inject constructor(
     private suspend fun saveInternal(manifestFile: ManifestFile) = withContext(
         FlipperDispatchers.workStealingDispatcher
     ) {
-        file.delete()
         var os: FileOutputStream? = null
         try {
             os = file.startWrite()
@@ -69,15 +75,25 @@ class ManifestStorageImpl @Inject constructor(
 
     @OptIn(ExperimentalSerializationApi::class)
     private suspend fun loadInternal(): ManifestFile? = withContext(FlipperDispatchers.workStealingDispatcher) {
+        if (cacheLoaded) {
+            return@withContext cachedManifest
+        }
         if (!file.baseFile.exists()) {
+            cacheLoaded = true
+            cachedManifest = null
             return@withContext null
         }
         try {
-            return@withContext file.openRead().use {
+            val loaded = file.openRead().use {
                 Json.decodeFromStream<ManifestFile>(it)
             }
+            cachedManifest = loaded
+            cacheLoaded = true
+            return@withContext loaded
         } catch (throwable: Throwable) {
             error(throwable) { "Error while reading manifest file" }
+            cacheLoaded = true
+            cachedManifest = null
             return@withContext null
         }
     }

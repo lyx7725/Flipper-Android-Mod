@@ -29,7 +29,7 @@ class FirmwareUpdateViewModel @Inject constructor(
                 is FFeatureStatus.Supported -> {
                     status.featureApi
                         .getSupportedStateFlow()
-                        .map { state -> state ?: FlipperSupportedState.DEPRECATED_FLIPPER }
+                        .map { state -> state ?: FlipperSupportedState.READY }
                 }
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, FlipperSupportedState.READY)

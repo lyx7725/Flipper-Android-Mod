@@ -20,6 +20,7 @@ abstract class FilesDecomposeComponent(
             pathChangedCallback: PathChangedCallback,
             fileSelectedCallback: FileSelectedCallback,
             moveToCallback: MoveToCallback,
+            copyToCallback: MoveToCallback,
             searchCallback: SearchCallback,
         ): FilesDecomposeComponent
     }

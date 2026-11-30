@@ -14,6 +14,15 @@ import com.flipperdevices.core.progress.DetailedProgressWrapperTracker
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.atomic.AtomicInteger
+
+private const val MAX_CONCURRENT_DOWNLOADS = 4
+private const val MAX_CONCURRENT_UPLOADS = 2
 
 interface DiffKeyExecutor {
     data class DiffProgressDetail(
@@ -29,42 +38,56 @@ interface DiffKeyExecutor {
 }
 
 /**
- * This class execute diff for
+ * Pipelines key transfers using bounded concurrency so BLE RPC commands overlap cleanly
+ * without waiting a full round-trip gap between consecutive files.
  */
 @ContributesBinding(TaskGraph::class, binding<DiffKeyExecutor>())
 class DiffKeyExecutorImpl @Inject constructor() : DiffKeyExecutor, LogTagProvider {
     override val TAG = "DiffKeyExecutor"
 
-    /**
-     * @return list of diffs which successful applied
-     */
     override suspend fun executeBatch(
         source: AbstractKeyStorage,
         target: AbstractKeyStorage,
         diffs: List<KeyDiff>,
         tracker: DetailedProgressWrapperTracker
-    ): List<KeyDiff> {
-        return diffs.sortedWith(
+    ): List<KeyDiff> = coroutineScope {
+        if (diffs.isEmpty()) return@coroutineScope emptyList()
+
+        val sortedDiffs = diffs.sortedWith(
             compareBy(
                 { it.newHash.keyPath.fileType },
                 { it.action }
             )
-        ).mapIndexedNotNull { index, diff ->
-            try {
-                info { "Execute $diff for $source to $target" }
-
-                tracker.report(
-                    index.toLong(),
-                    diffs.size.toLong(),
-                    DiffKeyExecutor.DiffProgressDetail(diff.newHash.keyPath.nameWithExtension)
-                )
-                execute(source, target, diff)
-                return@mapIndexedNotNull diff
-            } catch (executeError: Exception) {
-                error(executeError) { "While apply diff $diff we have error" }
-            }
-            return@mapIndexedNotNull null
+        )
+        val concurrency = if (target is FlipperKeyStorage) {
+            MAX_CONCURRENT_UPLOADS
+        } else {
+            MAX_CONCURRENT_DOWNLOADS
         }
+        val semaphore = Semaphore(concurrency)
+        val completed = AtomicInteger(0)
+        val total = sortedDiffs.size.toLong()
+
+        sortedDiffs.map { diff ->
+            async {
+                semaphore.withPermit {
+                    try {
+                        info { "Execute $diff for $source to $target" }
+                        execute(source, target, diff)
+                        tracker.report(
+                            completed.incrementAndGet().toLong(),
+                            total,
+                            DiffKeyExecutor.DiffProgressDetail(diff.newHash.keyPath.nameWithExtension)
+                        )
+                        diff
+                    } catch (executeError: Exception) {
+                        error(executeError) { "While apply diff $diff we have error" }
+                        completed.incrementAndGet()
+                        null
+                    }
+                }
+            }
+        }.awaitAll().filterNotNull()
     }
 
     private suspend fun execute(

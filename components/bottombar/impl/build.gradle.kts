@@ -23,6 +23,11 @@ androidDependencies {
     implementation(projects.components.archive.api)
     implementation(projects.components.inappnotification.api)
     implementation(projects.components.toolstab.api)
+    implementation(projects.components.bridge.connection.feature.storage.api)
+    implementation(projects.components.bridge.connection.feature.appstart.api)
+    implementation(projects.components.bridge.connection.feature.provider.api)
+    implementation(projects.components.bridge.connection.feature.common.api)
+    implementation(projects.components.bridge.synchronization.api)
     implementation(projects.components.faphub.main.api)
     implementation(projects.components.faphub.installedtab.api)
     implementation(projects.components.deeplink.api)
@@ -38,6 +43,12 @@ androidDependencies {
     implementation(libs.image.lottie)
 
     implementation(libs.kotlin.coroutines)
+    implementation(libs.essenty.lifecycle.coroutines)
+    implementation(libs.okio)
     implementation(libs.kotlin.immutable.collections)
     implementation(libs.lifecycle.runtime.ktx)
+}
+
+androidHostTestDependencies {
+    implementation(libs.junit)
 }

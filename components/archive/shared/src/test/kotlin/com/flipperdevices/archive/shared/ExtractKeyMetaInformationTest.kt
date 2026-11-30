@@ -25,15 +25,6 @@ class ExtractKeyMetaInformationTest(
         @Parameterized.Parameters
         fun data() = listOf(
             arrayOf(
-                FlipperKeyParsed.IButton(
-                    keyName = "IButton",
-                    notes = null,
-                    keyType = "IButton",
-                    data = null
-                ),
-                "IButton"
-            ),
-            arrayOf(
                 FlipperKeyParsed.Infrared(
                     keyName = "Infrared",
                     notes = null,

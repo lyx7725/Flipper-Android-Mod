@@ -27,6 +27,8 @@ commonDependencies {
     implementation(projects.components.filemngr.search.api)
     implementation(projects.components.filemngr.editor.api)
     implementation(projects.components.filemngr.util)
+    implementation(projects.components.nfceditor.api)
+    implementation(projects.components.keyparser.api)
 
     implementation(libs.kotlin.serialization.json)
     implementation(libs.ktor.client)

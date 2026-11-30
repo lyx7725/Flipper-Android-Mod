@@ -2,5 +2,18 @@
 <resources>
     <string name="bar_title_archive">Archive</string>
     <string name="bar_title_apps">Apps</string>
+    <string name="bar_title_files">Files</string>
     <string name="bar_title_tools">Tools</string>
+    <string name="apps_builtin_section">Quick launch</string>
+    <string name="apps_sd_section">On Flipper SD</string>
+    <string name="apps_favorites_section">Pinned</string>
+    <string name="apps_builtin_label">Built-in</string>
+    <string name="apps_empty">No .fap apps found under /ext/apps</string>
+    <string name="apps_no_device">Connect your Flipper to scan SD apps</string>
+    <string name="apps_cached_offline">Offline · showing cached apps</string>
+    <string name="apps_search_placeholder">Search apps…</string>
+    <string name="apps_search_empty">No matching apps</string>
+    <string name="apps_scanning">Scanning Flipper SD…</string>
+    <string name="apps_tab_folders">Folders</string>
+    <string name="apps_tab_all">All A–Z</string>
 </resources>

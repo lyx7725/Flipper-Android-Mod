@@ -13,6 +13,26 @@ plugins {
 
 android.namespace = "com.flipperdevices.app"
 
+android {
+    signingConfigs {
+        create("modDebug") {
+            storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".mod"
+        }
+        release {
+            applicationIdSuffix = ".mod"
+            signingConfig = signingConfigs.getByName("modDebug")
+        }
+    }
+}
+
 dependencies {
     implementation(projects.components.core.buildKonfig)
     implementation(projects.components.core.di)
