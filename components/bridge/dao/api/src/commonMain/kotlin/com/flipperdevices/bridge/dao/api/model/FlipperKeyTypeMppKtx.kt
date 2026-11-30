@@ -1,6 +1,5 @@
 package com.flipperdevices.bridge.dao.api.model
 
-import flipperapp.components.core.ui.res.generated.resources.ic_fileformat_ibutton
 import flipperapp.components.core.ui.res.generated.resources.ic_fileformat_ir
 import flipperapp.components.core.ui.res.generated.resources.ic_fileformat_nfc
 import flipperapp.components.core.ui.res.generated.resources.ic_fileformat_rf
@@ -14,5 +13,4 @@ val FlipperKeyType.iconResource: DrawableResource
         FlipperKeyType.RFID -> DesignSystem.drawable.ic_fileformat_rf
         FlipperKeyType.NFC -> DesignSystem.drawable.ic_fileformat_nfc
         FlipperKeyType.INFRARED -> DesignSystem.drawable.ic_fileformat_ir
-        FlipperKeyType.I_BUTTON -> DesignSystem.drawable.ic_fileformat_ibutton
     }

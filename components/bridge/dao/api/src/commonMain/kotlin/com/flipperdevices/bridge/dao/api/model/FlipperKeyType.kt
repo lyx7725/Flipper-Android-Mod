@@ -33,13 +33,8 @@ enum class FlipperKeyType(
         extension = "ir",
         flipperDir = "infrared",
         flipperAppName = "Infrared"
-    ),
-    I_BUTTON(
-        humanReadableName = "iButton",
-        extension = "ibtn",
-        flipperDir = "ibutton",
-        flipperAppName = "iButton"
-    );
+    )
+    ;
 
     companion object {
         private val extensionToFormat by lazy {
@@ -57,7 +52,6 @@ enum class FlipperKeyType(
                 RFID -> LocalPallet.current.keyRFID
                 NFC -> LocalPallet.current.keyNFC
                 INFRARED -> LocalPallet.current.keyInfrared
-                I_BUTTON -> LocalPallet.current.keyIButton
                 else -> LocalPallet.current.keyUnknown
             }
         }

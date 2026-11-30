@@ -9,10 +9,13 @@ import com.flipperdevices.core.log.info
 import com.flipperdevices.core.progress.DetailedProgressListener
 import com.flipperdevices.core.progress.DetailedProgressWrapperTracker
 import dev.zacsweers.metro.ContributesBinding
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicLong
 import dev.zacsweers.metro.Inject
 import kotlin.io.path.Path
 import dev.zacsweers.metro.binding
+
+private const val TIMESTAMP_TIMEOUT_MS = 5_000L
 
 interface TimestampSynchronizationChecker {
     data object TimestampsProgressDetail : DetailedProgressListener.Detail
@@ -42,9 +45,11 @@ class TimestampSynchronizationCheckerImpl @Inject constructor(
         )
 
         val timestampHashes = types.toList().pmap { type ->
-            val response = timestampApi.fetchFolderTimestamp(
-                folder = Path("/ext/").resolve(type.flipperDir).toString()
-            )
+            val response = withTimeoutOrNull(TIMESTAMP_TIMEOUT_MS) {
+                timestampApi.fetchFolderTimestamp(
+                    folder = Path("/ext/").resolve(type.flipperDir).toString()
+                )
+            }
             progressTracker.report(
                 current = resultCounter.incrementAndGet(),
                 max = types.size.toLong(),

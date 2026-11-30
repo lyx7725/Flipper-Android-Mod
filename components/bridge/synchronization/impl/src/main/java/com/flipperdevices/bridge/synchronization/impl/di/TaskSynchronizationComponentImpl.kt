@@ -34,7 +34,8 @@ class TaskSynchronizationComponentImpl(
     private val androidHashRepositoryImpl = AndroidHashRepositoryImpl()
 
     private val flipperHashRepository = FlipperHashRepositoryImpl(
-        flipperStorageApi = storageFeatureApi.listingApi()
+        flipperStorageApi = storageFeatureApi.listingApi(),
+        md5Api = storageFeatureApi.md5Api()
     )
 
     private val synchronizationRepository = SynchronizationStateRepositoryImpl(

@@ -40,8 +40,6 @@ class KeyEmulateApiImpl @Inject constructor(
                     subGhzViewModel.invoke()
                 }
             )
-
-            FlipperKeyType.I_BUTTON,
             FlipperKeyType.RFID,
             FlipperKeyType.NFC -> ComposableSimpleEmulateButton(
                 modifier = modifier,

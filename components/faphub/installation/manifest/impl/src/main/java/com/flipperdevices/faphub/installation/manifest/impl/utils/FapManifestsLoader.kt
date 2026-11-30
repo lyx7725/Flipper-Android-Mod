@@ -29,6 +29,8 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +40,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import okio.buffer
 import java.io.File
 
@@ -143,10 +147,20 @@ class FapManifestsLoader @AssistedInject constructor(
                 )
             }
         info { "Parsed ${fapItemsList.size} manifests from cache" }
-        cacheResult.toLoadNames.mapNotNull { name ->
-            loadManifestFile(filePath = File(FAP_MANIFESTS_FOLDER_ON_FLIPPER, name).absolutePath)
-                ?.let { byteArray -> parser.parse(byteArray, name) }
-        }.filter { fapExistChecker.checkExist(it.path) }
+        val loadSemaphore = Semaphore(MANIFEST_DOWNLOAD_CONCURRENCY)
+        val remoteLoaded = coroutineScope {
+            cacheResult.toLoadNames.map { name ->
+                async {
+                    loadSemaphore.withPermit {
+                        loadManifestFile(
+                            filePath = File(FAP_MANIFESTS_FOLDER_ON_FLIPPER, name).absolutePath
+                        )?.let { byteArray -> parser.parse(byteArray, name) }
+                    }
+                }
+            }.awaitAll()
+        }
+        remoteLoaded.filterNotNull()
+            .filter { fapExistChecker.checkExist(it.path) }
             .filter { it.isDevCatalog == isUseDevCatalog }
             .forEach { content ->
                 fapItemsList.add(content)
@@ -187,5 +201,9 @@ class FapManifestsLoader @AssistedInject constructor(
     @AssistedFactory
     interface Factory {
         operator fun invoke(scope: CoroutineScope): FapManifestsLoader
+    }
+
+    private companion object {
+        const val MANIFEST_DOWNLOAD_CONCURRENCY = 4
     }
 }
