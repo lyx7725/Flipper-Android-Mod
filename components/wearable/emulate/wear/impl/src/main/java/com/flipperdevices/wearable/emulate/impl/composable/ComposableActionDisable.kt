@@ -19,8 +19,7 @@ fun ComposableActionDisable(
         FlipperKeyType.INFRARED -> R.string.keyscreen_emulate
         null,
         FlipperKeyType.RFID,
-        FlipperKeyType.NFC,
-        FlipperKeyType.I_BUTTON -> R.string.keyscreen_send
+        FlipperKeyType.NFC -> R.string.keyscreen_send
     }
 
     keyEmulateUiApi.ComposableEmulateButtonWithText(

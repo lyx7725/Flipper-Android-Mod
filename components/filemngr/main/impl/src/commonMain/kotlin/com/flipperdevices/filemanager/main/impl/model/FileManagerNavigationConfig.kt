@@ -1,6 +1,7 @@
 package com.flipperdevices.filemanager.main.impl.model
 
 import androidx.compose.runtime.Stable
+import com.flipperdevices.bridge.dao.api.model.FlipperKeyPath
 import com.flipperdevices.filemanager.transfer.api.model.TransferType
 import com.flipperdevices.filemanager.util.serialization.PathSerializer
 import kotlinx.serialization.Serializable
@@ -20,6 +21,11 @@ sealed interface FileManagerNavigationConfig {
     data class Edit(
         @Serializable(with = PathSerializer::class)
         val path: Path
+    ) : FileManagerNavigationConfig
+
+    @Serializable
+    data class NfcEditor(
+        val keyPath: FlipperKeyPath
     ) : FileManagerNavigationConfig
 
     @Serializable

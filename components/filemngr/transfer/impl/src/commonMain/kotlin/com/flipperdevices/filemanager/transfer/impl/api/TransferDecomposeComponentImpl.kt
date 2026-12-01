@@ -11,6 +11,7 @@ import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.flipperdevices.core.di.AppGraph
 import com.flipperdevices.filemanager.create.api.CreateFileDecomposeComponent
 import com.flipperdevices.filemanager.transfer.api.TransferDecomposeComponent
+import com.flipperdevices.filemanager.transfer.api.model.TransferType
 import com.flipperdevices.filemanager.transfer.impl.composable.ComposableTransferScreen
 import com.flipperdevices.filemanager.transfer.impl.viewmodel.FilesViewModel
 import com.flipperdevices.filemanager.transfer.impl.viewmodel.OptionsViewModel
@@ -51,11 +52,14 @@ class TransferDecomposeComponentImpl @AssistedInject constructor(
         createCallback = filesViewModel::onFolderCreated
     )
 
-    // Folder should not be a subfolder of movable folder
-    // Folder should be the same as movable folder's parent
+    // Folder should not be a subfolder of movable folder.
+    // Copying into the same folder is allowed and gets an auto-renamed target.
     private val canMoveHere = param.fullPathToMove
         .all { path -> !param.path.toString().startsWith(path.toString()) }
-        .and(param.fullPathToMove.all { path -> param.path != path.parent })
+        .and(
+            param.transferType == TransferType.COPY ||
+                param.fullPathToMove.all { path -> param.path != path.parent }
+        )
 
     private val backCallback = BackCallback {
         val parent = param.path.parent
@@ -95,10 +99,17 @@ class TransferDecomposeComponentImpl @AssistedInject constructor(
             onCreateFolder = { createFileDecomposeComponent.startCreateFolder(param.path) },
             onPathChange = onPathChange::invoke,
             onMoveStart = {
-                transferViewModel.move(
-                    oldPaths = param.fullPathToMove,
-                    targetDir = param.path
-                )
+                when (param.transferType) {
+                    TransferType.MOVE -> transferViewModel.move(
+                        oldPaths = param.fullPathToMove,
+                        targetDir = param.path
+                    )
+
+                    TransferType.COPY -> transferViewModel.copy(
+                        oldPaths = param.fullPathToMove,
+                        targetDir = param.path
+                    )
+                }
             },
         )
         createFileDecomposeComponent.Render()

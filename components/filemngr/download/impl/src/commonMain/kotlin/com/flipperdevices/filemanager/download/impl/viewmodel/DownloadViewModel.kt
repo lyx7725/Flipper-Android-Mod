@@ -67,14 +67,23 @@ class DownloadViewModel @Inject constructor(
             error(exception) { "Can't download $flipperFileFullPath" }
             _state.emit(State.Error)
         }.onSuccess {
-            withContext(Dispatchers.Main) {
-                platformShareHelper.shareFile(
-                    file = pathOnAndroid,
-                    title = getString(Res.string.fm_share_title)
-                )
+            try {
+                withContext(Dispatchers.Main) {
+                    platformShareHelper.shareFile(
+                        file = pathOnAndroid,
+                        title = getString(
+                            Res.string.fm_share_title,
+                            flipperFileFullPath.name
+                        )
+                    )
+                }
+            } catch (exception: Throwable) {
+                error(exception) { "Can't share $flipperFileFullPath" }
+                _state.emit(State.Error)
+            } finally {
+                _state.emit(State.Pending)
+                viewModelScope.launch { _featureJob?.cancelAndJoin() }
             }
-            _state.emit(State.Pending)
-            viewModelScope.launch { _featureJob?.cancelAndJoin() }
         }
     }
 

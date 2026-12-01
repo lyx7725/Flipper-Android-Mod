@@ -47,6 +47,7 @@ fun ComposableFileListScreen(
     onCreate: (FileType) -> Unit,
     onRename: (PathWithType) -> Unit,
     onMove: (List<PathWithType>) -> Unit,
+    onCopy: (List<PathWithType>) -> Unit,
     onExport: (List<PathWithType>) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -142,6 +143,7 @@ fun ComposableFileListScreen(
             deleteFileViewModel = deleteFileViewModel,
             onRename = onRename,
             onMove = onMove,
+            onCopy = onCopy,
             onExport = onExport
         )
     }

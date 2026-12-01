@@ -31,8 +31,7 @@ class PendingWidgetStateRenderer @Inject constructor(
         val layoutId = when (flipperKeyPath.path.keyType) {
             FlipperKeyType.SUB_GHZ -> R.layout.widget_layout_send
             FlipperKeyType.RFID,
-            FlipperKeyType.NFC,
-            FlipperKeyType.I_BUTTON -> R.layout.widget_layout_emulate
+            FlipperKeyType.NFC -> R.layout.widget_layout_emulate
             null,
             FlipperKeyType.INFRARED -> return null
         }

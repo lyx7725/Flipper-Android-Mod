@@ -14,6 +14,7 @@ import com.flipperdevices.filemanager.ui.components.name.NameDialog
 import com.flipperdevices.filemanager.util.constant.FileManagerConstants
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
+import flipperapp.components.filemngr.create.impl.generated.resources.fmc_create_failed
 import flipperapp.components.filemngr.create.impl.generated.resources.fmc_create_file_allowed_chars
 import flipperapp.components.filemngr.create.impl.generated.resources.fmc_create_file_title
 import flipperapp.components.filemngr.create.impl.generated.resources.fml_create_file_btn
@@ -85,7 +86,12 @@ class CreateFileDecomposeComponentImpl @AssistedInject constructor(
                     onDismissRequest = createFileViewModel::dismiss,
                     onOptionSelect = createFileViewModel::onOptionSelected,
                     options = localState.options,
-                    isLoading = localState.isCreating
+                    isLoading = localState.isCreating,
+                    errorText = if (localState.hasError) {
+                        stringResource(FMC.string.fmc_create_failed, localState.name)
+                    } else {
+                        null
+                    }
                 )
             }
         }

@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flipperdevices.archive.impl.R
 import com.flipperdevices.archive.impl.composable.category.ComposableCategoryCard
+import com.flipperdevices.archive.impl.composable.filemanager.FileManagerCard
 import com.flipperdevices.archive.impl.composable.page.ArchiveProgressScreen
 import com.flipperdevices.archive.impl.composable.page.ComposableAllKeysTitle
 import com.flipperdevices.archive.impl.composable.page.ComposableFavoriteKeysTitle
@@ -58,7 +59,8 @@ fun ComposableArchive(
     lazyListState: LazyListState,
     speed: FlipperSerialSpeed?,
     onRefresh: () -> Unit,
-    cancelSynchronization: () -> Unit
+    cancelSynchronization: () -> Unit,
+    onOpenFileManager: () -> Unit
 ) {
     val isKeysPresented = favoriteKeys.isNotEmpty() || !keys.isNullOrEmpty()
 
@@ -82,6 +84,7 @@ fun ComposableArchive(
             categories = categories,
             deletedCategory = deletedCategory,
             lazyListState = lazyListState,
+            onOpenFileManager = onOpenFileManager,
         )
     }
 }
@@ -100,6 +103,7 @@ private fun ComposableArchiveReady(
     onOpenKeyScreen: (FlipperKeyPath) -> Unit,
     onOpenSearchScreen: () -> Unit,
     onOpenCategory: (CategoryType) -> Unit,
+    onOpenFileManager: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -117,6 +121,12 @@ private fun ComposableArchiveReady(
                     .fillMaxWidth(),
                 state = lazyListState
             ) {
+                item {
+                    FileManagerCard(
+                        onClick = onOpenFileManager,
+                        modifier = Modifier.padding(top = 14.dp, start = 14.dp, end = 14.dp)
+                    )
+                }
                 item {
                     ComposableCategoryCard(
                         onOpenCategory = onOpenCategory,

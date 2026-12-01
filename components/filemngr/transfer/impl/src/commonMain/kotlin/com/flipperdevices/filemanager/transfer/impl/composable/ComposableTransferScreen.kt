@@ -113,6 +113,7 @@ fun ComposableTransferScreen(
             }
         }
         FullScreenMoveButtonComposable(
+            transferType = param.transferType,
             isLoading = isMoving,
             isEnabled = !isMoving && canMoveHere,
             onClick = onMoveStart

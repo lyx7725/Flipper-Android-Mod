@@ -11,4 +11,6 @@
 
     <string name="fmt_appbar_title_moving">Moving</string>
     <string name="fmt_move_button">Move Here</string>
+    <string name="fmt_appbar_title_copying">Copying</string>
+    <string name="fmt_copy_button">Copy Here</string>
 </resources>

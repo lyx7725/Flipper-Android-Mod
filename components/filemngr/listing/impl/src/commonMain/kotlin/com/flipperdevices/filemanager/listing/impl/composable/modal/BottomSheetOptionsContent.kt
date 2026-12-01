@@ -86,7 +86,7 @@ fun BottomSheetOptionsContent(
                 text = stringResource(FML.string.fml_copy_to),
                 painter = painterResource(FR.drawable.ic_copy_to),
                 onClick = onCopyTo,
-                isEnabled = false
+                isEnabled = true
             )
             HorizontalTextIconButton(
                 modifier = Modifier.fillMaxWidth(),

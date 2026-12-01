@@ -31,21 +31,6 @@
 
                 <data android:scheme="flipperkey" />
             </intent-filter>
-            <intent-filter android:icon="@drawable/ic_fileformat_ibutton">
-                <action android:name="android.intent.action.VIEW" />
-                <action android:name="android.intent.action.SEND" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:mimeType="text/*" />
-                <data android:mimeType="*/*" />
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-                <data android:host="*" />
-
-                <data android:pathPattern=".*\\.ibtn" />
-            </intent-filter>
             <intent-filter android:icon="@drawable/ic_fileformat_nfc">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.SEND" />

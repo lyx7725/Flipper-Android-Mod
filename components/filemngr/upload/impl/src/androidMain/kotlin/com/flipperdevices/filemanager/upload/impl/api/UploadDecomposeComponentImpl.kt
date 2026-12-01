@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.childContext
 import com.arkivanov.essenty.backhandler.BackCallback
@@ -24,6 +25,10 @@ import com.flipperdevices.deeplink.model.Deeplink
 import com.flipperdevices.filemanager.upload.api.MultipleFilesPicker
 import com.flipperdevices.filemanager.upload.api.UploadDecomposeComponent
 import com.flipperdevices.filemanager.upload.api.UploaderDecomposeComponent
+import flipperapp.components.filemngr.upload.impl.generated.resources.fm_upload_failed
+import flipperapp.components.filemngr.upload.impl.generated.resources.fm_uploaded
+import org.jetbrains.compose.resources.getString
+import flipperapp.components.filemngr.upload.impl.generated.resources.Res as FMU
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.launchIn
@@ -71,6 +76,7 @@ class UploadDecomposeComponentImpl @AssistedInject constructor(
 
     @Composable
     override fun Render() {
+        val context = LocalContext.current
         val state by uploaderDecomposeComponent.state.collectAsState()
         val speedState by uploaderDecomposeComponent.speedState.collectAsState(null)
 
@@ -78,9 +84,29 @@ class UploadDecomposeComponentImpl @AssistedInject constructor(
             uploaderDecomposeComponent.state
                 .onEach {
                     when (it) {
-                        is UploaderDecomposeComponent.State.Uploaded,
+                        is UploaderDecomposeComponent.State.Uploaded -> {
+                            Toast.makeText(
+                                context,
+                                getString(FMU.string.fm_uploaded),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            if (backHandler.isRegistered(backCallback)) {
+                                backHandler.unregister(backCallback)
+                            }
+                        }
+
+                        UploaderDecomposeComponent.State.Error -> {
+                            Toast.makeText(
+                                context,
+                                getString(FMU.string.fm_upload_failed),
+                                Toast.LENGTH_LONG
+                            ).show()
+                            if (backHandler.isRegistered(backCallback)) {
+                                backHandler.unregister(backCallback)
+                            }
+                        }
+
                         is UploaderDecomposeComponent.State.Pending,
-                        UploaderDecomposeComponent.State.Error,
                         UploaderDecomposeComponent.State.Cancelled -> {
                             if (backHandler.isRegistered(backCallback)) {
                                 backHandler.unregister(backCallback)

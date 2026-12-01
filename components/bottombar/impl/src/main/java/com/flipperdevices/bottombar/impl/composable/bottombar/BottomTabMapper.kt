@@ -31,12 +31,7 @@ fun getTabStateFromFlipperBottomTab(
             notSelectedIcon = R.drawable.ic_tab_apps,
             text = stringResource(R.string.bar_title_apps),
             selectedColor = LocalPallet.current.bottomBarSelected,
-            unselectedColor = LocalPallet.current.bottomBarUnselected,
-            notificationDot = if (appsHasNotification) {
-                NotificationDot(notificationDotPaddingEnd = 7.dp)
-            } else {
-                null
-            }
+            unselectedColor = LocalPallet.current.bottomBarUnselected
         )
 
         BottomBarTabEnum.TOOLS -> TabState.Static(

@@ -84,8 +84,7 @@ private fun EmulateButton(
         when (state.keyType) {
             null,
             FlipperKeyType.RFID,
-            FlipperKeyType.NFC,
-            FlipperKeyType.I_BUTTON -> ComposableWearSimpleEmulate(
+            FlipperKeyType.NFC -> ComposableWearSimpleEmulate(
                 (state as? WearEmulateState.Emulating)?.progress,
                 keyEmulateUiApi,
                 emulateViewModel::onClickEmulate,

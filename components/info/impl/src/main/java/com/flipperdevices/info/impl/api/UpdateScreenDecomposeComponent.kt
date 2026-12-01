@@ -25,7 +25,6 @@ import com.flipperdevices.metric.api.events.SimpleEvent
 import com.flipperdevices.rootscreen.api.LocalRootNavigation
 import com.flipperdevices.rootscreen.model.RootScreenConfig
 import com.flipperdevices.ui.decompose.ScreenDecomposeComponent
-import com.flipperdevices.updater.api.UpdaterCardApi
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -38,7 +37,6 @@ class UpdateScreenDecomposeComponent @AssistedInject constructor(
     @Assisted componentContext: ComponentContext,
     @Assisted private val deeplink: Deeplink.BottomBar.DeviceTab.WebUpdate?,
     @Assisted private val navigator: StackNavigator<DeviceScreenNavigationConfig>,
-    private val updaterCardApi: UpdaterCardApi,
     private val deviceStatusViewModelProvider: Provider<DeviceStatusViewModel>,
     private val connectViewModelProvider: Provider<ConnectViewModel>,
     private val flipperColorProvider: Provider<FlipperColorViewModel>,
@@ -87,17 +85,12 @@ class UpdateScreenDecomposeComponent @AssistedInject constructor(
         }
 
         ComposableDeviceInfoScreen(
-            updaterCardApi = updaterCardApi,
             onOpenFullDeviceInfo = {
                 navigator.pushToFront(DeviceScreenNavigationConfig.FullInfo)
             },
             onOpenOptions = {
                 navigator.pushToFront(DeviceScreenNavigationConfig.Options)
             },
-            onStartUpdateRequest = {
-                rootNavigation.push(RootScreenConfig.UpdateScreen(it))
-            },
-            deeplink = deeplink,
             deviceStatus = deviceStatus,
             connectViewModel = connectViewModel,
             hardwareColor = HardwareColor.fromValue(flipperColor.value), // TODO change after full migration
@@ -107,7 +100,6 @@ class UpdateScreenDecomposeComponent @AssistedInject constructor(
             alarmOnFlipper = alarmViewModel::alarmOnFlipper,
             deviceInfo = basicInfo,
             scrollState = scrollState,
-            componentContext = this,
             onOpenRemoteControl = {
                 metricApi.reportSimpleEvent(SimpleEvent.EXPERIMENTAL_OPEN_SCREEN_STREAMING)
                 rootNavigation.push(RootScreenConfig.ScreenStreaming)

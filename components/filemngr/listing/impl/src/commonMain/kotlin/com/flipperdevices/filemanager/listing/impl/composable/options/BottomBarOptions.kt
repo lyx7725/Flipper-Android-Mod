@@ -51,6 +51,7 @@ import flipperapp.components.filemngr.ui_components.generated.resources.Res as F
 @Composable
 private fun MoreBottomBarOptions(
     onCopyTo: () -> Unit,
+    canCopy: Boolean,
     canRename: Boolean,
     onRename: () -> Unit,
     modifier: Modifier = Modifier,
@@ -77,7 +78,7 @@ private fun MoreBottomBarOptions(
                 text = stringResource(FML.string.fml_copy_to),
                 painter = painterResource(FR.drawable.ic_copy_to),
                 onClick = onCopyTo,
-                isActive = false
+                isActive = canCopy
             )
         }
     }
@@ -137,6 +138,7 @@ fun BottomBarOptions(
         )
         MoreBottomBarOptions(
             onCopyTo = onCopyTo,
+            canCopy = canMove,
             canRename = canRename,
             onRename = onRename,
         )
@@ -151,6 +153,7 @@ fun FullScreenBottomBarOptions(
     selectionState: SelectionViewModel.State,
     onRename: (PathWithType) -> Unit,
     onMove: (List<PathWithType>) -> Unit,
+    onCopy: (List<PathWithType>) -> Unit,
     onExport: (List<PathWithType>) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -186,7 +189,9 @@ fun FullScreenBottomBarOptions(
                 onExport = {
                     onExport.invoke(selectionState.selected.toImmutableList())
                 },
-                onCopyTo = {} // todo
+                onCopyTo = {
+                    onCopy.invoke(selectionState.selected.toList())
+                }
             )
         }
     }
